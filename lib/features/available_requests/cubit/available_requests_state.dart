@@ -1,7 +1,4 @@
-// lib/features/available_requests/presentation/cubit/available_requests_state.dart
-
 import 'package:equatable/equatable.dart';
-
 import '../domain/entities/service_request_entity.dart';
 
 abstract class AvailableRequestsState extends Equatable {

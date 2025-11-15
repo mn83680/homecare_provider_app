@@ -1,17 +1,25 @@
-// lib/features/available_requests/domain/entities/service_request_entity.dart
-
+// domain/entities/service_request_entity.dart
 import 'package:equatable/equatable.dart';
 
-// هذا هو الكائن النظيف الذي تستخدمه الواجهات الرسومية والـ UseCases
 class ServiceRequestEntity extends Equatable {
   final int id;
-  final String serviceType;
-  final String city;
-  final String region;
+  final String serviceType;           // "Cleaning", "Plumbing", ...
+  final String city;                  // "Damascus"
+  final String region;                // "Old Damascus"
   final String description;
-  final String budgetType;
+  final String budgetType;            // "hourly" | "fixed"
   final String status;
-  final String? preferredDate;
+  final String? preferredDate;        // e.g. "Wednesday"
+  final String? preferredTime;        // e.g. "Evening (4PM - 8PM)" or "Morning (8AM - 12PM)"
+  final String? scheduleType;         // "specific" | "flexible"
+  final List<String>? flexibleScheduleDays;
+  final List<String>? flexibleTimeSlots;
+  final String? budgetMinHourly;
+  final String? budgetMaxHourly;
+  final String? fixedPriceOffer;
+  final List<String>? preferredQualifications;
+  final DateTime? createdAt;
+  final String? phoneNumber;          // NEW
 
   const ServiceRequestEntity({
     required this.id,
@@ -22,6 +30,16 @@ class ServiceRequestEntity extends Equatable {
     required this.budgetType,
     required this.status,
     this.preferredDate,
+    this.preferredTime,
+    this.scheduleType,
+    this.flexibleScheduleDays,
+    this.flexibleTimeSlots,
+    this.budgetMinHourly,
+    this.budgetMaxHourly,
+    this.fixedPriceOffer,
+    this.preferredQualifications,
+    this.createdAt,
+    this.phoneNumber,
   });
 
   @override
@@ -34,5 +52,15 @@ class ServiceRequestEntity extends Equatable {
     budgetType,
     status,
     preferredDate,
+    preferredTime,
+    scheduleType,
+    flexibleScheduleDays,
+    flexibleTimeSlots,
+    budgetMinHourly,
+    budgetMaxHourly,
+    fixedPriceOffer,
+    preferredQualifications,
+    createdAt,
+    phoneNumber,
   ];
 }

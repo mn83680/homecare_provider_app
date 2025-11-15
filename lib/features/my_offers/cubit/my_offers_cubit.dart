@@ -1,28 +1,30 @@
-import 'package:bloc/bloc.dart';
-import 'package:equatable/equatable.dart';
-
-import '../domain/entities/offer_entity.dart';
+import 'package:flutter/foundation.dart'; // ⭐️ إضافة
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/usecases/get_my_offers.dart';
-
-part 'my_offers_state.dart';
+import 'my_offers_state.dart';
 
 class MyOffersCubit extends Cubit<MyOffersState> {
-  final GetMyOffersUseCase _getMyOffersUseCase;
+  final GetMyOffers getMyOffersUseCase;
+  MyOffersCubit({required this.getMyOffersUseCase}) : super(MyOffersInitial());
 
-  MyOffersCubit({required GetMyOffersUseCase getMyOffersUseCase})
-      : _getMyOffersUseCase = getMyOffersUseCase,
-        super(MyOffersInitial());
-
-  Future<void> fetchOffers({String? status}) async {
+  Future<void> fetch({int page = 1, int limit = 20}) async {
     emit(MyOffersLoading());
     try {
-      final offers = await _getMyOffersUseCase(status: status);
-      if (offers.isEmpty) {
-        emit(MyOffersEmpty());
-      } else {
-        emit(MyOffersLoaded(offers));
-      }
-    } catch (e) {
+      final items = await getMyOffersUseCase(page: page, limit: limit);
+
+      // --- ⭐️ بداية الكود التشخيصي ---
+      debugPrint("✅ MyOffersCubit: ${items.length} items loaded successfully.");
+      // --- ⭐️ نهاية الكود التشخيصي ---
+
+      emit(MyOffersLoaded(items));
+
+    } catch (e, s) { // ⭐️ تعديل: إضافة 's'
+
+      // --- ⭐️ بداية الكود التشخيصي ---
+      debugPrint("❌ MyOffersCubit Error: $e");
+      debugPrint(s.toString()); // طباعة مكان الخطأ
+      // --- ⭐️ نهاية الكود التشخيصي ---
+
       emit(MyOffersError(e.toString()));
     }
   }

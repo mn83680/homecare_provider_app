@@ -59,7 +59,7 @@ class _ServiceProviderStep2State extends State<ServiceProviderStep2> {
                     child: ElevatedButton(
                       onPressed: state.status == RegisterStatus.loading ? null : () {
                         if (_formKey.currentState!.validate()) {
-                          context.read<RegisterCubit>().setStep2Data(city: state.city, region: state.region);
+                          // ✅ تم حذف السطر غير الضروري من هنا
                           context.read<RegisterCubit>().nextStep();
                         }
                       },

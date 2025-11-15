@@ -1,5 +1,3 @@
-// lib/features/available_requests/data/repositories/available_requests_repository_impl.dart
-
 import 'package:dartz/dartz.dart';
 import '../../../../core/errors/Failure.dart';
 import '../../../../core/errors/exceptions.dart';
@@ -25,24 +23,31 @@ class AvailableRequestsRepositoryImpl implements AvailableRequestsRepository {
     int limit = 10,
   }) async {
     try {
-      final userId = await localStorageService.getUserId();
-      if (userId == null) {
-        // إذا كان الـ userId فارغاً، يتم إرجاع خطأ يدل على عدم تسجيل الدخول
-        return Left(ServerFailure('User not logged in.'));
+      // ✅ user_id محفوظ كنص في SharedPreferences
+      final userIdStr = await localStorageService.getUserId();
+      if (userIdStr == null || userIdStr.isEmpty) {
+        return Left(ServerFailure('Missing userId (got 0). Please login/initialize storage.'));
       }
 
-      final result = await remoteDataSource.getAvailableRequests(
-        // 🛠️ التعديل هنا: استخدام عامل التأكيد القسري '!'
-        // لحل خطأ Compiler في السطر 44 بعد التأكد من عدم قابليته للـ Null.
-        userId: userId!,
+      final userId = int.tryParse(userIdStr);
+      if (userId == null || userId <= 0) {
+        return Left(ServerFailure('Invalid userId "$userIdStr" (expected positive int).'));
+      }
+
+      final models = await remoteDataSource.getAvailableRequests(
+        userId: userId,
         serviceType: serviceType,
         showNewOnly: showNewOnly,
         page: page,
         limit: limit,
       );
-      return Right(result);
+
+      // ServiceRequestModel extends ServiceRequestEntity ⇒ التحويل مباشر
+      return Right(models.cast<ServiceRequestEntity>());
     } on ServerException catch (e) {
-      return Left(ServerFailure(e.message ?? 'An unexpected ServerException occurred.'));
+      return Left(ServerFailure(e.message ?? 'Server error'));
+    } catch (e) {
+      return Left(ServerFailure('Unexpected error: $e'));
     }
   }
 }

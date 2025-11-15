@@ -1,12 +1,11 @@
 import '../entities/offer_entity.dart';
 import '../repositories/my_offers_repository.dart';
 
-class GetMyOffersUseCase {
-  final MyOffersRepository repository;
+class GetMyOffers {
+  final MyOffersRepository repo;
+  GetMyOffers(this.repo);
 
-  GetMyOffersUseCase(this.repository);
-
-  Future<List<OfferEntity>> call({String? status}) {
-    return repository.getMyOffers(status: status);
+  Future<List<OfferEntity>> call({int page = 1, int limit = 20}) {
+    return repo.getMyOffers(page: page, limit: limit);
   }
 }

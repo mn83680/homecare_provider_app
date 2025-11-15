@@ -1,15 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:homeprovider/core/local_storage_service.dart';
 
 import '../../../home/widgets/footer_widget.dart';
 import '../../../home/widgets/nav_bar_widget.dart';
 import '../../available_requests/presentation/pages/available_requests_page.dart';
+import '../../provider_rating/presentation/pages/provider_rating_page.dart';
 import '../../provider_settings/presentation/provider_settings_page.dart';
-// ✅ استيراد صفحة الطلبات المتاحة (تأكد من تعديل المسار)
 
-const double tabletBreakpoint = 800; // لتفادي undefined error
+const double tabletBreakpoint = 800;
 
-class ProviderDashboardScreen extends StatelessWidget {
+/// شاشة لوحة تحكم المزود
+class ProviderDashboardScreen extends StatefulWidget {
   const ProviderDashboardScreen({super.key});
+
+  @override
+  State<ProviderDashboardScreen> createState() =>
+      _ProviderDashboardScreenState();
+}
+
+class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
+  int? _providerId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProviderId();
+  }
+
+  Future<void> _loadProviderId() async {
+    try {
+      final storage = context.read<LocalStorageService>();
+      final userIdStr = await storage.getUserId();
+
+      final id = userIdStr != null ? int.tryParse(userIdStr) : null;
+
+      if (!mounted) return;
+      setState(() {
+        _providerId = id;
+      });
+    } catch (e) {
+      // لو حصل أي خطأ في القراءة من التخزين
+      debugPrint('Error loading providerId from LocalStorage: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +57,6 @@ class ProviderDashboardScreen extends StatelessWidget {
           child: Column(
             children: [
               NavBar(isTablet: isTabletView),
-              // ✅ المحتوى مع Scroll
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
@@ -33,22 +67,22 @@ class ProviderDashboardScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            SizedBox(height: 20),
-                            _DashboardHeader(),
-                            SizedBox(height: 30),
-                            _StatsSection(),
-                            SizedBox(height: 30),
-                            _NavigationTabs(),
-                            SizedBox(height: 30),
-                            _ActionButtons(),
-                            SizedBox(height: 40),
-                            _ProviderProfileSection(),
-                            SizedBox(height: 50),
+                          children: [
+                            const SizedBox(height: 20),
+                            const _DashboardHeader(),
+                            const SizedBox(height: 30),
+                            const _StatsSection(),
+                            const SizedBox(height: 30),
+                            // ✅ الآن نمرر _providerId (اللي تم تحميله من LocalStorage)
+                            _NavigationTabs(providerId: _providerId),
+                            const SizedBox(height: 30),
+                            const _ActionButtons(),
+                            const SizedBox(height: 40),
+                            const _ProviderProfileSection(),
+                            const SizedBox(height: 50),
                           ],
                         ),
                       ),
-                      // ✅ FooterSection يبقى بدون padding
                       const FooterSection(),
                     ],
                   ),
@@ -158,8 +192,8 @@ class _StatsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: const [
+    return const Column(
+      children: [
         _StatCard(
           title: r'$1250',
           subtitle: 'Earned this month',
@@ -184,7 +218,9 @@ class _StatsSection extends StatelessWidget {
 
 // --- 4. Navigation Tabs ---
 class _NavigationTabs extends StatelessWidget {
-  const _NavigationTabs();
+  final int? providerId; // ✅ يأتي من LocalStorage عبر الـ Dashboard
+
+  const _NavigationTabs({required this.providerId});
 
   @override
   Widget build(BuildContext context) {
@@ -203,40 +239,59 @@ class _NavigationTabs extends StatelessWidget {
         children: [
           _buildTabItem(
             context,
-            Icons.folder_open,
-            'Available Requests',
-            inactiveColor,
-            true,
-                () {
-              // ✅ الانتقال إلى صفحة الطلبات المتاحة
+            icon: Icons.folder_open,
+            label: 'Available Requests',
+            color: inactiveColor,
+            hasBadge: true,
+            isActive: true,
+            onTap: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const AvailableRequestsPage(),
+                  builder: (context) => AvailableRequestsPage(),
                 ),
               );
             },
           ),
           _buildTabItem(
             context,
-            Icons.calendar_today,
-            'Schedule',
-            inactiveColor,
-            false,
-                () {
-              // TODO: استدعاء صفحة الجدول
+            icon: Icons.star,
+            label: 'Rating',
+            color: inactiveColor,
+            hasBadge: true,
+            isActive: true,
+            onTap: () {
+              if (providerId == null) {
+                // ⛔ هذا يظهر فقط لو ما قدرنا نقرأ الـ user_id من التخزين
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Provider ID is not available yet.'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+                return;
+              }
+
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ProviderRatingPage(
+                    providerId: providerId!,
+                  ),
+                ),
+              );
             },
           ),
           _buildTabItem(
             context,
-            Icons.person,
-            'Profile',
-            inactiveColor, // تغيير اللون عند النقر
-            false,
-                () {
-              // TODO: استدعاء صفحة الملف الشخصي
-            },
+            icon: Icons.person,
+            label: 'Profile',
+            color: inactiveColor,
+            hasBadge: false,
             isActive: true,
+            onTap: () {
+              // TODO: صفحة الملف الشخصي
+            },
           ),
         ],
       ),
@@ -244,18 +299,19 @@ class _NavigationTabs extends StatelessWidget {
   }
 
   Widget _buildTabItem(
-      BuildContext context,
-      IconData icon,
-      String label,
-      Color color,
-      bool hasBadge,
-      VoidCallback onTap, {
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        required Color color,
+        required bool hasBadge,
+        required VoidCallback onTap,
         bool isActive = false,
-      }
-      ) {
+      }) {
     const Color activeColor = Color(0xFF4C75F2);
 
-    Widget iconWidget = Icon(icon, color: isActive ? activeColor : color, size: 20);
+    Widget iconWidget =
+    Icon(icon, color: isActive ? activeColor : color, size: 20);
+
     if (hasBadge) {
       iconWidget = Stack(
         clipBehavior: Clip.none,
@@ -278,7 +334,7 @@ class _NavigationTabs extends StatelessWidget {
 
     return Expanded(
       child: InkWell(
-        onTap: onTap, // ✅ استخدم الدالة الممررة
+        onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: isActive
@@ -339,7 +395,8 @@ class _ActionButtons extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 15),
               side: const BorderSide(color: borderColor, width: 1.5),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ),
@@ -358,7 +415,8 @@ class _ActionButtons extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 15),
               side: const BorderSide(color: borderColor, width: 1.5),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ),
@@ -376,18 +434,19 @@ class _ProviderProfileSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+
         const Text(
-          'Provider Profile',
+          'HomeCare',
           textAlign: TextAlign.center,
           style: TextStyle(
+            color: Colors.indigoAccent,
             fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF333333),
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
         Text(
-          'This section will allow you to manage your provider profile and qualifications.',
+          'This section will allow you to manage your provider profile',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 15,

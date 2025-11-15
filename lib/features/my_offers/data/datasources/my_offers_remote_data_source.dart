@@ -1,40 +1,51 @@
 import 'package:dio/dio.dart';
-import '../../../../core/errors/exceptions.dart';
+import 'package:flutter/foundation.dart';
 import '../models/offer_model.dart';
 
 abstract class MyOffersRemoteDataSource {
-  Future<List<OfferModel>> fetchMyOffers({String? status});
+  Future<List<OfferModel>> getMyOffers({int page = 1, int limit = 20});
 }
 
 class MyOffersRemoteDataSourceImpl implements MyOffersRemoteDataSource {
   final Dio dio;
-
-  MyOffersRemoteDataSourceImpl({required this.dio});
+  MyOffersRemoteDataSourceImpl(this.dio);
 
   @override
-  Future<List<OfferModel>> fetchMyOffers({String? status}) async {
-    // ❗️ هذا هو المسار الذي سنستخدمه بناءً على الوثائق
-    // يمكنك تغييره إلى /provider/offers/ إذا كان هذا هو المسار الصحيح لديك
-    const endpoint = '/api/provider/offers/';
+  Future<List<OfferModel>> getMyOffers({int page = 1, int limit = 20}) async {
+    final res = await dio.get(
+      '/offers/',
+      queryParameters: {'page': page, 'limit': limit},
+    );
 
-    final queryParameters = <String, dynamic>{};
-    if (status != null && status != 'all') {
-      queryParameters['status'] = status;
+    // --- ⭐️ الكود التشخيصي (يمكنك إبقاءه أو حذفه) ---
+    debugPrint("--- RAW DATA from /api/offers/ ---");
+    debugPrint(res.data.toString());
+    debugPrint("---------------------------------");
+    // --- ⭐️ نهاية الكود التشخيصي ---
+
+    final data = res.data;
+    List listJson;
+    String? debugWarning; // ⭐️ للتشخيص
+
+    if (data is List) {
+      listJson = data;
+    } else if (data is Map && data['results'] is List) {
+      // (الحالة القديمة)
+      listJson = data['results'];
+    } else if (data is Map && data['data'] is Map && data['data']['offers'] is List) {
+      // ⭐️⭐️⭐️⭐️
+      // (الحالة الصحيحة بناءً على السجل)
+      // ⭐️⭐️⭐️⭐️
+      listJson = data['data']['offers'];
+    } else {
+      debugWarning = "Warning: API response is not a List, nor {results: [...]}, nor {data: {offers: [...]}}";
+      listJson = const [];
     }
 
-    try {
-      final response = await dio.get(endpoint, queryParameters: queryParameters);
-
-      if (response.statusCode == 200 && response.data != null) {
-        final List<dynamic> offersJson = response.data as List;
-        return offersJson.map((json) => OfferModel.fromJson(json)).toList();
-      } else {
-        throw ServerException(message: 'Failed to fetch offers');
-      }
-    } on DioException catch (e) {
-      throw ServerException(message: e.response?.data['message'] ?? 'Network Error');
-    } catch (e) {
-      throw ServerException(message: 'An unexpected error occurred');
+    if(debugWarning != null) {
+      debugPrint("❌ MyOffersRemoteDataSource: $debugWarning");
     }
+
+    return listJson.map<OfferModel>((e) => OfferModel.fromJson(Map<String, dynamic>.from(e))).toList();
   }
 }

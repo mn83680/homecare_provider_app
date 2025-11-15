@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/utils/cities_and_regions.dart';
 import '../../cubit/register_cubit.dart';
+import '../../cubit/register_state.dart';
 
 
 class ServiceProviderStep3 extends StatefulWidget {
@@ -16,10 +17,23 @@ class _ServiceProviderStep3State extends State<ServiceProviderStep3> {
   final _yearsInBusinessOptions = ['1', '2', '3', '4', '5+'];
   final _employeeCountOptions = ['1-3', '4-10', '11-20', '20+'];
   final _serviceCategoriesOptions = ['Plumbing', 'Electrical', 'Cleaning', 'Painting', 'Gardening', 'Carpentry', 'HVAC', 'Roofing', 'Flooring'];
+
+  // المتغيرات المحلية للحالة
   List<String> _selectedCategories = [];
   String? _selectedYears;
   String? _selectedEmployees;
   List<String> _selectedRegions = [];
+
+  // ✅ تمت إضافة initState لمزامنة الحالة
+  @override
+  void initState() {
+    super.initState();
+    final currentState = context.read<RegisterCubit>().state;
+    _selectedCategories = List<String>.from(currentState.serviceCategories);
+    _selectedRegions = List<String>.from(currentState.serviceRegions);
+    _selectedYears = currentState.yearsInBusiness.isEmpty ? null : currentState.yearsInBusiness;
+    _selectedEmployees = currentState.employeeCount.isEmpty ? null : currentState.employeeCount;
+  }
 
   @override
   Widget build(BuildContext context) {

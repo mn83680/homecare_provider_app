@@ -8,10 +8,10 @@ class ApiClient {
   static Dio create() {
     final dio = Dio(
       BaseOptions(
-        //baseUrl: "http://10.160.91.8:9000",
-        baseUrl: "http://192.168.1.14:9000",
-        //baseUrl: "http://192.168.10.69:9000", //school
-        //baseUrl: "http://10.246.101.8:9000", // User Management Service
+        //baseUrl: "http://10.160.91.8:9000/api/",
+        //baseUrl: "http://10.24.229.8:9000/api/",
+        //baseUrl: "http://192.168.10.69:9000/api/", //school
+        baseUrl: "http://192.168.0.168:9000/api/", // User Management Service
         connectTimeout: const Duration(seconds: 25),
         receiveTimeout: const Duration(seconds: 25),
       ),

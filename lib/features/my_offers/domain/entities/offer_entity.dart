@@ -1,26 +1,27 @@
-import 'package:equatable/equatable.dart';
-
-class OfferEntity extends Equatable {
+class OfferEntity {
   final int id;
   final int requestId;
   final int providerId;
-  final String price;
-  final String status;
-  final DateTime availableDate;
-  final String? serviceType;
-  final DateTime createdAt;
+  final String price;               // server: string($decimal)
+  final String availableDate;       // server: string($date)
+  final String availableTime;       // server: string
+  final double estimatedDuration;   // server: string($decimal) لكن نعوّمه
+  final String? materials;          // nullable
+  final String? description;        // nullable
+  final String status;              // pending/accepted/rejected/expired
+  final String? serviceType;        // readOnly بالـ swagger
 
-  const OfferEntity({
+  OfferEntity({
     required this.id,
     required this.requestId,
     required this.providerId,
     required this.price,
-    required this.status,
     required this.availableDate,
+    required this.availableTime,
+    required this.estimatedDuration,
+    required this.status,
+    this.materials,
+    this.description,
     this.serviceType,
-    required this.createdAt,
   });
-
-  @override
-  List<Object?> get props => [id, requestId, providerId, status, createdAt];
 }
