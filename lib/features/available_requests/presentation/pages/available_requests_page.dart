@@ -3,14 +3,25 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 // افترضت أن ملف الـ extensions موجود في المسار. عدّل المسار إذا كان مختلفاً
 import 'package:homeprovider/features/available_requests/domain/entities/service_request_extensions.dart';
 
+// --- 🔽 تم تصحيح هذه المسارات 🔽 ---
+// (تأكد من أن هذا المسار يطابق هيكلة مشروعك)
+// المسار يفترض أن ServicesCubit موجود في:
+// lib/features/services_management/presentation/cubit/
+// --- 🔼 نهاية التصحيح 🔼 ---
+
+import '../../../services_management/cubit/services_cubit.dart';
+import '../../../services_management/cubit/services_state.dart';
 import '../../cubit/available_requests_cubit.dart';
 import '../../cubit/available_requests_state.dart';
 // استيراد الـ Entity والـ Extensions
 import '../../domain/entities/service_request_entity.dart';
 
-// --- 🔽 الإضافة 1: استيراد صفحة إنشاء العرض ---
-// (تأكد من صحة هذا المسار بناءً على هيكلة مشروعك)
+// --- 🔽 استيراد الـ Cubit الخاص بالمصادقة ---
+import '../../../auth/cubit/auth_cubit.dart';
+
+// --- 🔽 استيراد الصفحات الأخرى ---
 import 'create_offer_page.dart';
+import 'request_details_page.dart';
 
 
 class AvailableRequestsPage extends StatefulWidget {
@@ -31,7 +42,14 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
   @override
   void initState() {
     super.initState();
+    // 1. جلب الطلبات
     _fetchInitial();
+
+    // 2. جلب قائمة الخدمات للفلتر
+    // (هذا السطر سيعمل الآن بعد تصحيح الـ import)
+    context.read<ServicesCubit>().fetchServices();
+
+    // 3. المستمع الخاص بالـ Paging
     _scroll.addListener(_onScroll);
   }
 
@@ -61,81 +79,65 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
   void _resetFilters() {
     setState(() {
       _minBudget = 0;
-      _serviceType = 'All Services';
+      _serviceType = 'All Services'; // القيمة الافتراضية
       _showNewOnly = false;
     });
     _fetchInitial();
   }
 
   // ————— دالة لترجمة أسماء الخدمات —————
-  // كما طلبت، لترجمة ما يأتي من الـ API
   String _mapServiceCategory(String serviceApiName) {
     final name = serviceApiName.trim().toLowerCase();
-    // يمكنك توسيع هذه القائمة بناءً على ما يأتيك من الـ API
     switch (name) {
-      case 'plumbing':
-        return 'Plumbing'; // سباكة
-      case 'electricity':
-        return 'Electricity'; // كهرباء
+    case 'plumbing':
+    return 'Plumbing';
+    case 'electricity':
+    return 'Electricity';
       case 'painting':
-        return 'Painting'; // دهان
-      case 'cleaning':
-        return 'Cleaning'; // تنظيف
-      case 'service_1': // مثال
-        return 'Plumbing';
-      case 'service_2': // مثال
-        return 'Electricity';
-    // ... إلخ
-      default:
-      // إذا كان الاسم غير معروف، أعده كما هو مع تنسيق
-        if (name.isEmpty) return '—';
-        // تحويل أول حرف إلى كبير
-        return name[0].toUpperCase() + name.substring(1);
+    return 'Painting';
+    case 'cleaning':
+    return 'Cleaning';
+    default:
+    if (name.isEmpty) return '—';
+    return name[0].toUpperCase() + name.substring(1);
     }
   }
 
   // ————— دوال معالجة الأزرار —————
   void _onViewDetails(ServiceRequestEntity request) {
-    // TODO: إضافة منطق الانتقال إلى صفحة التفاصيل
-    // يمكنك استخدام: Navigator.push(...)
-    print('View Details for: ${request.id}');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('TODO: View Details for ${request.id}')),
-    );
-  }
-
-  // --- 🔽 الإضافة 2: تعديل دالة _onCreateOffer ---
-  void _onCreateOffer(ServiceRequestEntity request) {
-    // TODO: (هام جداً)
-    // يجب جلب ID مقدم الخدمة (المستخدم الحالي) من حالة المصادقة
-    // (Auth Cubit / Bloc / Provider).
-    // مثال:
-    // final int currentProviderId = context.read<AuthCubit>().state.user.id;
-
-    // 🚨 (مؤقت للشرح) استخدم ID وهمي. يجب استبدال هذا السطر.
-    const int currentProviderId = 1;
-
-    // التأكد من أن الـ context ما زال متاحاً قبل عملية التنقل
     if (!mounted) return;
-
-    // الانتقال إلى صفحة إنشاء العرض وتمرير البيانات المطلوبة
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => CreateOfferPage(
-          request: request,        // 1. تمرير الطلب الذي ضغط عليه المستخدم
-          providerId: currentProviderId, // 2. تمرير ID مقدم الخدمة الحالي
+        builder: (context) => RequestDetailsPage(
+          request: request,
         ),
       ),
     );
   }
-  // --- 🔼 نهاية التعديل ---
 
+  void _onCreateOffer(ServiceRequestEntity request) {
+    if (!mounted) return;
+    final authState = context.read<AuthCubit>().state;
+    if (authState is AuthAuthenticated) {
+      final int currentProviderId = authState.user.id;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => CreateOfferPage(
+            request: request,
+            providerId: currentProviderId,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Error: You are not authenticated.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
-  // ————— تم حذف جميع الدوال المساعدة —————
-  // تم حذف: _s, _asDouble, _asDate, _ago, _isNew, _minOfRequest
-  // _budgetText, _location, _slotWithRange, _schedule, _service
-  // _qualifications, _note
-  // ... لأننا سنستخدم الـ extensions بدلاً منها
 
   @override
   Widget build(BuildContext context) {
@@ -147,19 +149,32 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
           controller: _scroll,
           padding: const EdgeInsets.all(16),
           children: [
-            _FiltersCard(
-              minBudget: _minBudget,
-              onMinBudgetChanged: (v) => setState(() => _minBudget = v),
-              serviceType: _serviceType,
-              onServiceTypeChanged: (v) =>
-                  setState(() => _serviceType = v ?? _serviceType),
-              showNewOnly: _showNewOnly,
-              onShowNewOnlyChanged: (v) =>
-                  setState(() => _showNewOnly = v ?? _showNewOnly),
-              onApply: _fetchInitial,
-              onReset: _resetFilters,
+
+            // هذا الـ Builder يراقب حالة `ServicesCubit`
+            BlocBuilder<ServicesCubit, ServicesState>(
+              builder: (context, servicesState) {
+                // ... ويمرر الحالة إلى _FiltersCard
+                return _FiltersCard(
+                  minBudget: _minBudget,
+                  onMinBudgetChanged: (v) => setState(() => _minBudget = v),
+                  serviceType: _serviceType,
+                  onServiceTypeChanged: (v) =>
+                      setState(() => _serviceType = v ?? _serviceType),
+                  showNewOnly: _showNewOnly,
+                  onShowNewOnlyChanged: (v) =>
+                      setState(() => _showNewOnly = v ?? _showNewOnly),
+                  onApply: _fetchInitial,
+                  onReset: _resetFilters,
+
+                  // 🔽 تمرير الحالة الجديدة للـ Card
+                  servicesState: servicesState,
+                );
+              },
             ),
+
             const SizedBox(height: 16),
+
+            // هذا الـ Builder يراقب `AvailableRequestsCubit`
             BlocBuilder<AvailableRequestsCubit, AvailableRequestsState>(
               builder: (context, state) {
                 if (state is AvailableRequestsInitial ||
@@ -175,8 +190,6 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
                 }
 
                 if (state is AvailableRequestsLoaded) {
-                  // ✅ لا نستخدم .cast<dynamic>()
-                  // ✅ القائمة (state.requests) مفلترة مسبقاً من الـ Cubit
                   final List<ServiceRequestEntity> list = state.requests;
 
                   if (list.isEmpty) {
@@ -189,33 +202,22 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
 
                   return Column(
                     children: [
-                      // ✅ نستخدم (final r) من نوع ServiceRequestEntity
                       for (final r in list)
                         _RequestCard(
-                          // ✅ نستخدم الدالة الجديدة لترجمة الاسم
                           title: _mapServiceCategory(r.serviceType),
-
-                          // ✅ نستخدم دوال الـ extension
                           createdAgo: r.createdAgo,
                           isNew: r.isNewRequest,
-
-                          // ✅ نمرر البيانات باستخدام الـ extensions
                           service: _mapServiceCategory(r.serviceType),
                           location: r.displayLocation,
                           schedule: r.displaySchedule,
                           budgetText: r.displayBudgetText,
-                          // ✅ Qualifications من الـ entity مباشرة
                           qualifications: (r.preferredQualifications ?? []).join(', '),
-                          // ✅ Note (الوصف) من الـ entity مباشرة
                           note: r.description.trim(),
-
-                          // تمرير الدوال لمعالجة الضغط
                           onViewDetails: () => _onViewDetails(r),
                           onCreateOffer: () => _onCreateOffer(r),
                         ),
                       const SizedBox(height: 12),
                       // TODO: يجب إخفاء هذا الزر إذا كان _hasMore == false
-                      // (تحتاج لتمرير _hasMore من الـ Cubit إلى الـ state)
                       Center(
                         child: OutlinedButton(
                           onPressed: () =>
@@ -248,6 +250,7 @@ class _FiltersCard extends StatelessWidget {
     required this.onShowNewOnlyChanged,
     required this.onReset,
     required this.onApply,
+    required this.servicesState, // استقبال حالة الخدمات
   });
 
   final double minBudget;
@@ -262,8 +265,37 @@ class _FiltersCard extends StatelessWidget {
   final VoidCallback onReset;
   final VoidCallback onApply;
 
+  final ServicesState servicesState; // المتغير
+
   @override
   Widget build(BuildContext context) {
+    // بناء قائمة الخدمات ديناميكياً
+    List<DropdownMenuItem<String>> serviceItems = [
+      const DropdownMenuItem(value: 'All Services', child: Text('All Services')),
+    ];
+
+    String? dropdownHint;
+    bool isLoadingOrError = false;
+
+    final state = servicesState; // للوصول الأسهل
+    if (state is ServicesLoaded) {
+      // بناء القائمة من الحالة
+      serviceItems.addAll(
+        state.services.map((service) => DropdownMenuItem(
+          // 💡 نستخدم اسم الخدمة كقيمة
+          value: service.name,
+          child: Text(service.name),
+        )),
+      );
+    } else if (state is ServicesLoading) {
+      dropdownHint = 'Loading services...';
+      isLoadingOrError = true;
+    } else if (state is ServicesError) {
+      dropdownHint = 'Error loading services';
+      isLoadingOrError = true;
+    }
+    // --- 🔼 نهاية الإضافة ---
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -274,19 +306,20 @@ class _FiltersCard extends StatelessWidget {
           children: [
             const _Label('Service Type'),
             const SizedBox(height: 8),
+
+            // --- 🔽 تحديث Dropdown ---
             DropdownButtonFormField<String>(
               value: serviceType,
-              onChanged: onServiceTypeChanged,
-              // TODO: هذه القائمة يجب أن تأتي من ملف الخدمات (Services)
-              // وليس ثابتة هنا
-              items: const [
-                'All Services',
-                'plumbing',
-                'electricity',
-                'painting',
-                'cleaning',
-              ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+              onChanged: isLoadingOrError ? null : onServiceTypeChanged,
+              items: serviceItems, // استخدام القائمة الديناميكية
+              decoration: InputDecoration(
+                hintText: dropdownHint, // إظهار رسالة التحميل/الخطأ
+                filled: isLoadingOrError, // تلوين الخلفية
+                fillColor: Colors.grey[100],
+              ),
             ),
+            // --- 🔼 نهاية الإضافة ---
+
             const SizedBox(height: 16),
             const _Label('Minimum Budget'),
             Slider(
@@ -339,20 +372,20 @@ class _FiltersCard extends StatelessWidget {
 }
 
 /// —————————— Request Card ——————————
-// تم إضافة دوال الضغط هنا
+// ... (لا يوجد تغييرات في الكود المتبقي)
 class _RequestCard extends StatelessWidget {
   const _RequestCard({
     required this.title,
     required this.createdAgo,
     required this.isNew,
-    required this.service,        // Service من الـ API
+    required this.service,
     required this.location,
     required this.schedule,
-    required this.budgetText,     // Budget من الـ API
+    required this.budgetText,
     required this.qualifications,
     required this.note,
-    required this.onViewDetails, // الإضافة
-    required this.onCreateOffer, // الإضافة
+    required this.onViewDetails,
+    required this.onCreateOffer,
   });
 
   final String title;
@@ -367,7 +400,6 @@ class _RequestCard extends StatelessWidget {
   final String qualifications;
   final String note;
 
-  // الإضافة
   final VoidCallback onViewDetails;
   final VoidCallback onCreateOffer;
 
@@ -413,7 +445,6 @@ class _RequestCard extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // ✅ البيانات ستظهر هنا الآن
             _Field('Service:', service),
             const SizedBox(height: 12),
 
@@ -445,7 +476,7 @@ class _RequestCard extends StatelessWidget {
 
             Center(
               child: TextButton(
-                onPressed: onViewDetails, // التعديل لاستخدام الدالة الممررة
+                onPressed: onViewDetails,
                 child: const Text('View Details',
                     style: TextStyle(color: Color(0xFF5B4BDB))),
               ),
@@ -454,7 +485,7 @@ class _RequestCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: onCreateOffer, // التعديل لاستخدام الدالة الممررة
+                onPressed: onCreateOffer,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5B4BDB),
                   foregroundColor: Colors.white,

@@ -104,18 +104,24 @@ class AvailableRequestsCubit extends Cubit<AvailableRequestsState> {
   List<ServiceRequestEntity> _applyMinBudget(
       List<ServiceRequestEntity> list, double min) {
     if (min <= 0) return list;
+    // يتم تطبيق الفلتر هنا: أكبر من أو يساوي
     return list.where((r) => _minOfRequest(r) >= min).toList();
   }
 
   double _parseDouble(String? v) => double.tryParse(v ?? '') ?? 0;
 
+  // --- 🔽 تم تصحيح هذه الدالة 🔽 ---
   double _minOfRequest(ServiceRequestEntity r) {
     final type = (r.budgetType).toLowerCase();
+
     if (type == 'hourly') {
+      // إذا كان الطلب بالساعة، نأخذ الحد الأدنى للساعة فقط
       final min = _parseDouble(r.budgetMinHourly);
-      final fixed = _parseDouble(r.fixedPriceOffer);
-      return min > 0 ? min : fixed;
+      return min;
     }
+
+    // إذا كان الطلب مقطوعاً (fixed)، نأخذ السعر المقطوع
     return _parseDouble(r.fixedPriceOffer);
   }
+// --- 🔼 نهاية التصحيح 🔼 ---
 }

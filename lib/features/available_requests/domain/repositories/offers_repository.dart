@@ -13,4 +13,12 @@ abstract class OffersRepository {
   });
 
   Future<List<ServiceOfferEntity>> listOffers({int page, int limit});
+
+  // --- 🔽 أضف هذه الدالة الجديدة 🔽 ---
+  Future<List<ServiceOfferEntity>> listOffersForRequest({
+    required int requestId,
+    int page,
+    int limit,
+  });
+// --- 🔼 نهاية الإضافة 🔼 ---
 }

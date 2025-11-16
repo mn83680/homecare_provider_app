@@ -13,6 +13,14 @@ abstract class OffersRemoteDataSource {
   });
 
   Future<List<Map<String, dynamic>>> listOffers({int page = 1, int limit = 20});
+
+  // --- 🔽 أضف هذه الدالة الجديدة 🔽 ---
+  Future<List<Map<String, dynamic>>> listOffersForRequest({
+    required int requestId,
+    int page = 1,
+    int limit = 20,
+  });
+// --- 🔼 نهاية الإضافة 🔼 ---
 }
 
 class OffersRemoteDataSourceImpl implements OffersRemoteDataSource {
@@ -72,4 +80,42 @@ class OffersRemoteDataSourceImpl implements OffersRemoteDataSource {
     }
     return const [];
   }
+
+  // --- 🔽 أضف هذه الدالة الجديدة 🔽 ---
+  @override
+  Future<List<Map<String, dynamic>>> listOffersForRequest({
+    required int requestId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    // نستخدم المسار الصحيح من ملف الـ API
+    const String uri = '/customer/offers/';
+
+    final query = <String, dynamic>{
+      'requestId': requestId,
+      'page': page,
+      'limit': limit,
+    };
+
+    try {
+      final res = await _dio.get(uri, queryParameters: query);
+      final data = res.data;
+      if (data is List) return data.cast<Map<String, dynamic>>();
+      if (data is Map && data['results'] is List) {
+        return (data['results'] as List).cast<Map<String, dynamic>>();
+      }
+      return const [];
+    } on DioException catch (e) {
+      final serverMsg = (e.response?.data is Map && (e.response!.data['detail'] != null))
+          ? e.response!.data['detail'].toString()
+          : e.response?.data?.toString();
+      throw DioException(
+        requestOptions: e.requestOptions,
+        response: e.response,
+        type: e.type,
+        error: serverMsg ?? e.message,
+      );
+    }
+  }
+// --- 🔼 نهاية الإضافة 🔼 ---
 }

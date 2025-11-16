@@ -36,4 +36,20 @@ class OffersRepositoryImpl implements OffersRepository {
     final list = await remote.listOffers(page: page, limit: limit);
     return list.map((e) => ServiceOfferModel.fromJson(e).toEntity()).toList();
   }
+
+  // --- 🔽 أضف هذه الدالة الجديدة 🔽 ---
+  @override
+  Future<List<ServiceOfferEntity>> listOffersForRequest({
+    required int requestId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final list = await remote.listOffersForRequest(
+      requestId: requestId,
+      page: page,
+      limit: limit,
+    );
+    return list.map((e) => ServiceOfferModel.fromJson(e).toEntity()).toList();
+  }
+// --- 🔼 نهاية الإضافة 🔼 ---
 }
