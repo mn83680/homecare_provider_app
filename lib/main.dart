@@ -59,6 +59,12 @@ import 'features/available_requests/cubit/available_requests_cubit.dart';
 import 'features/provider_rating/domain/usecases/get_provider_aggregate.dart';
 import 'features/provider_rating/domain/usecases/get_provider_reviews.dart';
 
+// ⭐️ --- إضافة طبقة العروض (Offers Layer) ---
+import 'package:homeprovider/features/available_requests/data/datasources/offers_remote_data_source.dart';
+import 'package:homeprovider/features/available_requests/data/repositories/offers_repository_impl.dart';
+import 'package:homeprovider/features/available_requests/domain/repositories/offers_repository.dart';
+
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -112,15 +118,17 @@ void main() {
   // ✅ 8. Provider Rating Layer
   final ratingRemoteDataSource =
   RatingRemoteDataSourceImpl(dio: ratingDio);
-
-  // ✨ هنا التصريح المهم: نخلي المتغيّر من نوع RatingRepository
   final RatingRepository ratingRepository =
   RatingRepositoryImpl(remoteDataSource: ratingRemoteDataSource) as RatingRepository;
-
   final getProviderReviewsUseCase =
   GetProviderReviewsUseCase(ratingRepository );
   final getProviderAggregateUseCase =
   GetProviderAggregateUseCase(ratingRepository);
+
+  // ⭐️ 9. Offers Layer
+  final offersRemoteDataSource = OffersRemoteDataSourceImpl(apiDio);
+  final offersRepository = OffersRepositoryImpl(offersRemoteDataSource);
+
 
   runApp(
     MultiRepositoryProvider(
@@ -180,6 +188,11 @@ void main() {
         ),
         RepositoryProvider<GetProviderAggregateUseCase>.value(
           value: getProviderAggregateUseCase,
+        ),
+
+        // ⭐️ Offers Repository
+        RepositoryProvider<OffersRepository>.value(
+          value: offersRepository,
         ),
       ],
       child: const MyApp(),

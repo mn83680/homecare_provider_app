@@ -11,7 +11,7 @@ class AuthClient {
         //baseUrl: "http://10.160.91.8:8000",
         //baseUrl: "http://10.24.229.8:8000",
         //baseUrl: "http://192.168.10.69:8000", //school
-        baseUrl: "http://192.168.0.168:8000", // User Management Service
+        baseUrl: "http://192.168.2.151:8000", // User Management Service
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
       ),

@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+// افترضت أن ملف الـ extensions موجود في المسار. عدّل المسار إذا كان مختلفاً
+import 'package:homeprovider/features/available_requests/domain/entities/service_request_extensions.dart';
 
 import '../../cubit/available_requests_cubit.dart';
 import '../../cubit/available_requests_state.dart';
+// استيراد الـ Entity والـ Extensions
+import '../../domain/entities/service_request_entity.dart';
+
+// --- 🔽 الإضافة 1: استيراد صفحة إنشاء العرض ---
+// (تأكد من صحة هذا المسار بناءً على هيكلة مشروعك)
+import 'create_offer_page.dart';
+
 
 class AvailableRequestsPage extends StatefulWidget {
   const AvailableRequestsPage({super.key});
@@ -58,123 +67,75 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
     _fetchInitial();
   }
 
-  // ————— Helpers: تحويلات آمنة —————
-  String _s(dynamic v) => (v == null) ? '' : v.toString();
-
-  double _asDouble(dynamic v) {
-    if (v == null) return 0;
-    if (v is num) return v.toDouble();
-    return double.tryParse(v.toString()) ?? 0;
-  }
-
-  DateTime? _asDate(dynamic v) {
-    if (v == null) return null;
-    if (v is DateTime) return v;
-    return DateTime.tryParse(v.toString());
-  }
-
-  String _ago(dynamic createdAt) {
-    final dt = _asDate(createdAt);
-    if (dt == null) return '';
-    final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 60) return '${diff.inMinutes} minutes ago';
-    if (diff.inHours < 24) return '${diff.inHours} hours ago';
-    return '${diff.inDays} days ago';
-  }
-
-  bool _isNew(dynamic createdAt) {
-    final dt = _asDate(createdAt);
-    if (dt == null) return false;
-    return DateTime.now().difference(dt).inHours < 24;
-  }
-
-  double _minOfRequest(dynamic r) {
-    final type = _s(r?.budgetType).toLowerCase();
-    if (type == 'hourly') {
-      final min = _asDouble(r?.budgetMinHourly);
-      final fixed = _asDouble(r?.fixedPriceOffer);
-      return min > 0 ? min : fixed;
-    }
-    return _asDouble(r?.fixedPriceOffer);
-  }
-
-  String _budgetText(dynamic r) {
-    final type = _s(r?.budgetType).toLowerCase();
-    if (type == 'hourly') {
-      final min = _asDouble(r?.budgetMinHourly);
-      final max = _asDouble(r?.budgetMaxHourly);
-      final left = '\$${min.toStringAsFixed(2)}';
-      final right = max > 0 ? ' - \$${max.toStringAsFixed(2)} /hr' : ' /hr';
-      return left + right;
-    } else {
-      final fixed = _asDouble(r?.fixedPriceOffer);
-      return '\$${fixed.toStringAsFixed(2)} (Fixed)';
+  // ————— دالة لترجمة أسماء الخدمات —————
+  // كما طلبت، لترجمة ما يأتي من الـ API
+  String _mapServiceCategory(String serviceApiName) {
+    final name = serviceApiName.trim().toLowerCase();
+    // يمكنك توسيع هذه القائمة بناءً على ما يأتيك من الـ API
+    switch (name) {
+      case 'plumbing':
+        return 'Plumbing'; // سباكة
+      case 'electricity':
+        return 'Electricity'; // كهرباء
+      case 'painting':
+        return 'Painting'; // دهان
+      case 'cleaning':
+        return 'Cleaning'; // تنظيف
+      case 'service_1': // مثال
+        return 'Plumbing';
+      case 'service_2': // مثال
+        return 'Electricity';
+    // ... إلخ
+      default:
+      // إذا كان الاسم غير معروف، أعده كما هو مع تنسيق
+        if (name.isEmpty) return '—';
+        // تحويل أول حرف إلى كبير
+        return name[0].toUpperCase() + name.substring(1);
     }
   }
 
-  String _location(dynamic r) {
-    final city = _s(r?.city).trim();
-    final region = _s(r?.region).trim();
-    final parts = [city, region].where((e) => e.isNotEmpty).toList();
-    return parts.isEmpty ? '—' : parts.join(', ');
+  // ————— دوال معالجة الأزرار —————
+  void _onViewDetails(ServiceRequestEntity request) {
+    // TODO: إضافة منطق الانتقال إلى صفحة التفاصيل
+    // يمكنك استخدام: Navigator.push(...)
+    print('View Details for: ${request.id}');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('TODO: View Details for ${request.id}')),
+    );
   }
 
-  String _slotWithRange(String slotRaw) {
-    final s = slotRaw.trim().toLowerCase();
-    if (s == 'morning') return 'Morning (8AM - 12PM)';
-    if (s == 'afternoon') return 'Afternoon (12PM - 4PM)';
-    if (s == 'evening') return 'Evening (4PM - 8PM)';
-    if (s == 'night') return 'Night (8PM - 12AM)';
-    return slotRaw; // كما هو لو لم يُعرف
+  // --- 🔽 الإضافة 2: تعديل دالة _onCreateOffer ---
+  void _onCreateOffer(ServiceRequestEntity request) {
+    // TODO: (هام جداً)
+    // يجب جلب ID مقدم الخدمة (المستخدم الحالي) من حالة المصادقة
+    // (Auth Cubit / Bloc / Provider).
+    // مثال:
+    // final int currentProviderId = context.read<AuthCubit>().state.user.id;
+
+    // 🚨 (مؤقت للشرح) استخدم ID وهمي. يجب استبدال هذا السطر.
+    const int currentProviderId = 1;
+
+    // التأكد من أن الـ context ما زال متاحاً قبل عملية التنقل
+    if (!mounted) return;
+
+    // الانتقال إلى صفحة إنشاء العرض وتمرير البيانات المطلوبة
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => CreateOfferPage(
+          request: request,        // 1. تمرير الطلب الذي ضغط عليه المستخدم
+          providerId: currentProviderId, // 2. تمرير ID مقدم الخدمة الحالي
+        ),
+      ),
+    );
   }
+  // --- 🔼 نهاية التعديل ---
 
-  String _schedule(dynamic r) {
-    final t = _s(r?.scheduleType).isEmpty ? 'flexible' : _s(r?.scheduleType).toLowerCase();
 
-    if (t == 'specific') {
-      final date = _s(r?.preferredDate).trim();
-      final time = _s(r?.preferredTime).trim();
-      final parts = <String>[];
-      if (date.isNotEmpty) parts.add('Date: $date');
-      if (time.isNotEmpty) parts.add('Time: ${_slotWithRange(time)}');
-      return parts.isEmpty ? '—' : parts.join('\n');
-    } else {
-      final daysList = ((r?.flexibleScheduleDays as List?) ?? [])
-          .map((e) => _s(e))
-          .where((e) => e.trim().isNotEmpty)
-          .toList();
-
-      final timeList = ((r?.flexibleTimeSlots as List?) ?? [])
-          .map((e) => _slotWithRange(_s(e)))
-          .where((e) => e.trim().isNotEmpty)
-          .toList();
-
-      final days = daysList.join(', ');
-      final times = timeList.join(', ');
-
-      final buf = StringBuffer();
-      if (days.isNotEmpty) buf.writeln('Days: $days');
-      if (times.isNotEmpty) buf.write('Time: $times');
-
-      final txt = buf.toString().trim();
-      return txt.isEmpty ? '—' : txt;
-    }
-  }
-
-  String _service(dynamic r) {
-    final s = _s(r?.serviceType).trim();
-    return s.isEmpty ? '—' : s;
-  }
-
-  String _qualifications(dynamic r) {
-    final list = ((r?.preferredQualifications as List?) ?? [])
-        .map((e) => _s(e))
-        .where((e) => e.isNotEmpty)
-        .toList();
-    return list.isEmpty ? '' : list.join(', ');
-  }
-
-  String _note(dynamic r) => _s(r?.description).trim();
+  // ————— تم حذف جميع الدوال المساعدة —————
+  // تم حذف: _s, _asDouble, _asDate, _ago, _isNew, _minOfRequest
+  // _budgetText, _location, _slotWithRange, _schedule, _service
+  // _qualifications, _note
+  // ... لأننا سنستخدم الـ extensions بدلاً منها
 
   @override
   Widget build(BuildContext context) {
@@ -214,13 +175,11 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
                 }
 
                 if (state is AvailableRequestsLoaded) {
-                  final list = state.requests.cast<dynamic>();
+                  // ✅ لا نستخدم .cast<dynamic>()
+                  // ✅ القائمة (state.requests) مفلترة مسبقاً من الـ Cubit
+                  final List<ServiceRequestEntity> list = state.requests;
 
-                  // فلترة الـ budget على العميل
-                  final filtered =
-                  list.where((r) => _minOfRequest(r) >= _minBudget).toList();
-
-                  if (filtered.isEmpty) {
+                  if (list.isEmpty) {
                     return const _EmptyBox(
                       title: 'No requests match your filters',
                       subtitle:
@@ -230,22 +189,33 @@ class _AvailableRequestsPageState extends State<AvailableRequestsPage> {
 
                   return Column(
                     children: [
-                      for (final r in filtered)
+                      // ✅ نستخدم (final r) من نوع ServiceRequestEntity
+                      for (final r in list)
                         _RequestCard(
-                          // العنوان = الخدمة إذا متوفرة
-                          title: _service(r) == '—' ? 'Request' : _service(r),
-                          createdAgo: _ago(r?.createdAt),
-                          isNew: _isNew(r?.createdAt),
+                          // ✅ نستخدم الدالة الجديدة لترجمة الاسم
+                          title: _mapServiceCategory(r.serviceType),
 
-                          // الحقول المطلوبة كلها من الـ API
-                          service: _service(r),
-                          location: _location(r),
-                          schedule: _schedule(r),
-                          budgetText: _budgetText(r),
-                          qualifications: _qualifications(r),
-                          note: _note(r),
+                          // ✅ نستخدم دوال الـ extension
+                          createdAgo: r.createdAgo,
+                          isNew: r.isNewRequest,
+
+                          // ✅ نمرر البيانات باستخدام الـ extensions
+                          service: _mapServiceCategory(r.serviceType),
+                          location: r.displayLocation,
+                          schedule: r.displaySchedule,
+                          budgetText: r.displayBudgetText,
+                          // ✅ Qualifications من الـ entity مباشرة
+                          qualifications: (r.preferredQualifications ?? []).join(', '),
+                          // ✅ Note (الوصف) من الـ entity مباشرة
+                          note: r.description.trim(),
+
+                          // تمرير الدوال لمعالجة الضغط
+                          onViewDetails: () => _onViewDetails(r),
+                          onCreateOffer: () => _onCreateOffer(r),
                         ),
                       const SizedBox(height: 12),
+                      // TODO: يجب إخفاء هذا الزر إذا كان _hasMore == false
+                      // (تحتاج لتمرير _hasMore من الـ Cubit إلى الـ state)
                       Center(
                         child: OutlinedButton(
                           onPressed: () =>
@@ -307,6 +277,8 @@ class _FiltersCard extends StatelessWidget {
             DropdownButtonFormField<String>(
               value: serviceType,
               onChanged: onServiceTypeChanged,
+              // TODO: هذه القائمة يجب أن تأتي من ملف الخدمات (Services)
+              // وليس ثابتة هنا
               items: const [
                 'All Services',
                 'plumbing',
@@ -367,6 +339,7 @@ class _FiltersCard extends StatelessWidget {
 }
 
 /// —————————— Request Card ——————————
+// تم إضافة دوال الضغط هنا
 class _RequestCard extends StatelessWidget {
   const _RequestCard({
     required this.title,
@@ -378,6 +351,8 @@ class _RequestCard extends StatelessWidget {
     required this.budgetText,     // Budget من الـ API
     required this.qualifications,
     required this.note,
+    required this.onViewDetails, // الإضافة
+    required this.onCreateOffer, // الإضافة
   });
 
   final String title;
@@ -391,6 +366,10 @@ class _RequestCard extends StatelessWidget {
   final String budgetText;
   final String qualifications;
   final String note;
+
+  // الإضافة
+  final VoidCallback onViewDetails;
+  final VoidCallback onCreateOffer;
 
   @override
   Widget build(BuildContext context) {
@@ -434,6 +413,7 @@ class _RequestCard extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
+            // ✅ البيانات ستظهر هنا الآن
             _Field('Service:', service),
             const SizedBox(height: 12),
 
@@ -465,7 +445,7 @@ class _RequestCard extends StatelessWidget {
 
             Center(
               child: TextButton(
-                onPressed: () {},
+                onPressed: onViewDetails, // التعديل لاستخدام الدالة الممررة
                 child: const Text('View Details',
                     style: TextStyle(color: Color(0xFF5B4BDB))),
               ),
@@ -474,7 +454,7 @@ class _RequestCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: onCreateOffer, // التعديل لاستخدام الدالة الممررة
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5B4BDB),
                   foregroundColor: Colors.white,

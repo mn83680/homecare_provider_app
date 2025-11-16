@@ -115,8 +115,9 @@ class ServiceRequestModel extends ServiceRequestEntity {
     }
 
     // hourly min/max
-    final minHourly = pick(['budgetMinHourly', 'min_hourly_rate', 'hourly_min', 'min'])?.toString();
-    final maxHourly = pick(['budgetMaxHourly', 'max_hourly_rate', 'hourly_max', 'max'])?.toString();
+    // ✅ تم التعديل هنا: إضافة الحقول بالـ snake_case
+    final minHourly = pick(['budget_min_hourly', 'budgetMinHourly', 'min_hourly_rate', 'hourly_min', 'min'])?.toString();
+    final maxHourly = pick(['budget_max_hourly', 'budgetMaxHourly', 'max_hourly_rate', 'hourly_max', 'max'])?.toString();
 
     // fixed price
     final fixed = pick(['fixedPriceOffer', 'fixed_price_offer', 'fixed_price', 'price_fixed', 'fixed'])?.toString();
@@ -128,8 +129,9 @@ class ServiceRequestModel extends ServiceRequestEntity {
     final preferredTime = pick<String>(['preferredTime', 'specific_time', 'time_label']);
 
     // flexible: days/time slots
-    final days = pickListStrings(['flexibleScheduleDays', 'days', 'week_days', 'schedule_days']);
-    final timeSlots = pickListStrings(['flexibleTimeSlots', 'time', 'time_slots', 'time_windows']);
+    // ✅ تم التعديل هنا: إضافة الحقول بالـ snake_case
+    final days = pickListStrings(['flexible_schedule_days', 'flexibleScheduleDays', 'days', 'week_days', 'schedule_days']);
+    final timeSlots = pickListStrings(['flexible_time_slots', 'flexibleTimeSlots', 'time', 'time_slots', 'time_windows']);
 
     // qualifications / required
     final requiredList = pickListStrings(['preferredQualifications', 'qualifications', 'required', 'requirements']);
