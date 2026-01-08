@@ -11,10 +11,7 @@ class RatingApiClient {
 
     final dio = Dio(
       BaseOptions(
-        // لو شغال على Android Emulator
-        //baseUrl: 'http://10.0.2.2:9600/api',
-        // لو على جهاز حقيقي غير الـ IP حسب الشبكة:
-        baseUrl: 'http://192.168.2.151:9600/api',
+        baseUrl: 'http://192.168.10.69:9600/api',
         connectTimeout: const Duration(seconds: 25),
         receiveTimeout: const Duration(seconds: 25),
         headers: {

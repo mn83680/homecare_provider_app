@@ -28,8 +28,8 @@ class RegisterPage extends StatelessWidget {
                     backgroundColor: Colors.green,
                   ),
                 );
-                // يمكنك هنا الانتقال إلى صفحة أخرى بعد نجاح التسجيل
-                // مثلاً: Navigator.of(context).pushReplacementNamed('/home');
+                //  هنا الانتقال إلى صفحة أخرى بعد نجاح التسجيل
+                // Navigator.of(context).pushReplacementNamed('/home');
               } else if (state.status == RegisterStatus.failure) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
